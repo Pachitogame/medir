@@ -6,6 +6,20 @@ pub(crate) fn ejecutar(
     command.args(argumentos);
     let inicio = std::time::Instant::now();
     let mut hijo = command.spawn()?;
+    let pid = hijo.id();
+    eprintln!("PID del hijo: {}", pid);
+    match crate::procfs::leer_estado(pid) {
+        Ok(texto) => {
+            for line in texto.lines() {
+                if line.starts_with("Pid:") || line.starts_with("VmRSS:") {
+                    eprintln!("{}", line);
+                }
+            }
+        }
+        Err(error) => {
+            eprintln!("No se pudo leer /proc/{pid}/status: {}", error);
+        }
+    }
     let estado = hijo.wait()?;
     let duracion = inicio.elapsed();
     eprintln!("Tiempo real: {:?}", duracion);
