@@ -13,8 +13,8 @@ fn main() {
         eprintln!("Uso: medir -- PROGRAMA [ARGUMENTO ...]");
         std::process::exit(1);
     };
-    println!("{:?}", programa);
-    for valor in argumento{
-        println!("{:?}", valor)
+    if let Err(error) = ejecucion::ejecutar(programa, argumento){
+        eprintln!("{}", error);
+        std::process::exit(1);
     }
 }
