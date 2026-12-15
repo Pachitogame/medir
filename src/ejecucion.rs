@@ -1,3 +1,5 @@
+use crate::procfs::rss_kib;
+
 pub(crate) fn ejecutar(
     programa: std::ffi::OsString,
     argumentos: impl Iterator<Item = std::ffi::OsString>,
@@ -11,8 +13,11 @@ pub(crate) fn ejecutar(
     match crate::procfs::leer_estado(pid) {
         Ok(texto) => {
             for line in texto.lines() {
-                if line.starts_with("Pid:") || line.starts_with("VmRSS:") {
+                if line.starts_with("Pid:") {
                     eprintln!("{}", line);
+                }
+                if let Some(valor) = rss_kib(line) {
+                    eprintln!("RSS observada: {valor} KiB");
                 }
             }
         }
