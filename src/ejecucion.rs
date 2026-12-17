@@ -11,6 +11,7 @@ pub(crate) fn ejecutar(
     let pid = hijo.id();
     eprintln!("PID del hijo: {}", pid);
     let mut max_rss: Option<u64> = None;
+    let mut tiempo_anterior: Option<std::time::Duration> = None;
    let estado = loop{
       match hijo.try_wait()? {
           Some(estado) => {
@@ -19,12 +20,19 @@ pub(crate) fn ejecutar(
           None => {
               match crate::procfs::leer_estado(pid) {
                   Ok(texto) => {
+                      let tiempo_prov = inicio.elapsed();
                       for line in texto.lines() {
                           if line.starts_with("Pid:") {
                               eprintln!("{}", line);
                           }
                           if let Some(valor) = rss_kib(line) {
-                              eprintln!("RSS observada: {valor} KiB");
+                              if let Some(anterior) = tiempo_anterior{
+                                  let dif_tiempo = tiempo_prov -anterior;
+                                  eprintln!("t={} ms | Δt={} ms | RSS observada: {valor} KiB", tiempo_prov.as_millis(), dif_tiempo.as_millis());
+                              } else{
+                                  eprintln!("t={} ms | Δt=— | RSS observada: {valor} KiB", tiempo_prov.as_millis());
+                              }
+                              tiempo_anterior = Some(tiempo_prov);
                               if let Some(actual) = max_rss {
                                   if valor > actual {
                                     max_rss = Some(valor);
