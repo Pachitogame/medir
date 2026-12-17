@@ -18,6 +18,21 @@ pub(crate) fn ejecutar(
             break estado;
           }
           None => {
+              match crate::procfs::leer_stat(pid) {
+                  Ok(texto) => {
+                      match crate::procfs::ticks_cpu(&texto) {
+                          Some(ticks) =>{
+                              eprintln!("CPU acumulada: {ticks} ticks")
+                          }
+                          None =>{
+                              eprintln!("Faltan campos validos en /proc/{pid}/stat")
+                          }
+                      }
+                  }
+                  Err(error) =>{
+                      eprintln!("No se pudo leer /proc/{pid}/stat: {}", error);
+                  }
+              }
               match crate::procfs::leer_estado(pid) {
                   Ok(texto) => {
                       let tiempo_prov = inicio.elapsed();
