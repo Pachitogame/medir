@@ -12,6 +12,7 @@ pub(crate) fn ejecutar(
     eprintln!("PID del hijo: {}", pid);
     let mut max_rss: Option<u64> = None;
     let mut tiempo_anterior: Option<std::time::Duration> = None;
+    let mut cpu_anterior: Option<(u64, std::time::Duration)> = None;
    let estado = loop{
       match hijo.try_wait()? {
           Some(estado) => {
@@ -22,6 +23,19 @@ pub(crate) fn ejecutar(
                   Ok(texto) => {
                       match crate::procfs::ticks_cpu(&texto) {
                           Some(ticks) =>{
+                              let actual = inicio.elapsed();
+                              if let Some((ticks_previos, tiempo_previo)) = cpu_anterior{
+                                  let intervalo = actual-tiempo_previo;
+                                  if intervalo.is_zero(){
+                                      eprintln!("Δticks={} | Δt={} ms | CPU=—",(ticks-ticks_previos), intervalo.as_millis())
+                                  } else {
+                                      let porcentaje_cpu_usado = 100.0 * ((((ticks as f64) - (ticks_previos as f64)) / 100.0) / (actual - tiempo_previo).as_secs_f64());
+                                      eprintln!("Δticks={} | Δt={} ms | CPU={porcentaje_cpu_usado:.1} %",(ticks-ticks_previos), (actual-tiempo_previo).as_millis())
+                                  }
+                              } else{
+                                  eprintln!("Δticks=— | Δt=— | CPU=—")
+                              }
+                              cpu_anterior = Some((ticks, actual));
                               eprintln!("CPU acumulada: {ticks} ticks")
                           }
                           None =>{
