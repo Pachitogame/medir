@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use crate::procfs::rss_kib;
 
 pub(crate) fn ejecutar(
@@ -6,6 +7,20 @@ pub(crate) fn ejecutar(
 ) -> std::io::Result<std::process::ExitStatus> {
     let mut command = std::process::Command::new(programa);
     command.args(argumentos);
+    let salida =  std::process::Command::new("getconf").arg("CLK_TCK").output()?;
+    if !salida.status.success() {
+        return Err(std::io::Error::other("Falló getconf CLK_TCK"));
+    }
+    let ticks = String::from_utf8_lossy(&salida.stdout);
+    let ticks_por_segundo: u64 = match ticks.trim().parse::<u64>(){
+        Err(_) | Ok(0)  => {
+            return Err(std::io::Error::new(ErrorKind::InvalidData, "Salida de ticks inválida o igual a 0"))
+        }
+        Ok(n) =>{
+            eprintln!("Ticks por segundo {}", n);
+            n
+        }
+    };
     let inicio = std::time::Instant::now();
     let mut hijo = command.spawn()?;
     let pid = hijo.id();
@@ -29,7 +44,7 @@ pub(crate) fn ejecutar(
                                   if intervalo.is_zero(){
                                       eprintln!("Δticks={} | Δt={} ms | CPU=—",(ticks-ticks_previos), intervalo.as_millis())
                                   } else {
-                                      let porcentaje_cpu_usado = 100.0 * ((((ticks as f64) - (ticks_previos as f64)) / 100.0) / (actual - tiempo_previo).as_secs_f64());
+                                      let porcentaje_cpu_usado = 100.0 * ((((ticks as f64) - (ticks_previos as f64)) / ticks_por_segundo as f64) / intervalo.as_secs_f64());
                                       eprintln!("Δticks={} | Δt={} ms | CPU={porcentaje_cpu_usado:.1} %",(ticks-ticks_previos), (actual-tiempo_previo).as_millis())
                                   }
                               } else{
