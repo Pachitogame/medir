@@ -27,6 +27,7 @@ pub(crate) fn ejecutar(
     eprintln!("PID del hijo: {}", pid);
     let mut max_rss: Option<u64> = None;
     let mut tiempo_anterior: Option<std::time::Duration> = None;
+    let mut hubo_intervalo_cpu = false;
     let mut cpu_anterior: Option<(u64, std::time::Duration)> = None;
    let estado = loop{
       match hijo.try_wait()? {
@@ -44,6 +45,7 @@ pub(crate) fn ejecutar(
                                   if intervalo.is_zero(){
                                       eprintln!("Δticks={} | Δt={} ms | CPU=—",(ticks-ticks_previos), intervalo.as_millis())
                                   } else {
+                                      hubo_intervalo_cpu = true;
                                       let porcentaje_cpu_usado = 100.0 * ((((ticks as f64) - (ticks_previos as f64)) / ticks_por_segundo as f64) / intervalo.as_secs_f64());
                                       eprintln!("Δticks={} | Δt={} ms | CPU={porcentaje_cpu_usado:.1} %",(ticks-ticks_previos), (actual-tiempo_previo).as_millis())
                                   }
@@ -96,6 +98,9 @@ pub(crate) fn ejecutar(
        std::thread::sleep(std::time::Duration::from_millis(100))
    };
     let duracion = inicio.elapsed();
+    if !hubo_intervalo_cpu {
+        eprintln!("CPU: sin intervalo medible")
+    }
     if let Some(maximo) = max_rss {
         eprintln!("RSS máxima observada: {maximo} KiB");
     } else{
