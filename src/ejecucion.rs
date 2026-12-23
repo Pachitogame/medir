@@ -29,6 +29,7 @@ pub(crate) fn ejecutar(
     let mut tiempo_anterior: Option<std::time::Duration> = None;
     let mut hubo_intervalo_cpu = false;
     let mut cpu_anterior: Option<(u64, std::time::Duration)> = None;
+    let pausa_muestreo = std::time::Duration::from_millis(100);
    let estado = loop{
       match hijo.try_wait()? {
           Some(estado) => {
@@ -95,9 +96,10 @@ pub(crate) fn ejecutar(
               }
           }
       }
-       std::thread::sleep(std::time::Duration::from_millis(100))
+       std::thread::sleep(pausa_muestreo)
    };
     let duracion = inicio.elapsed();
+    crate::informe::mostrar_contexto(pausa_muestreo);
     if !hubo_intervalo_cpu {
         eprintln!("CPU: sin intervalo medible")
     }
