@@ -37,7 +37,7 @@ pub(crate) fn ejecutar(
     let mut hubo_intervalo_cpu = false;
     let mut cpu_anterior: Option<(u64, std::time::Duration)> = None;
     let pausa_muestreo = std::time::Duration::from_millis(100);
-   let estado = loop{
+   let estado = 'medicion: loop{
       match hijo.try_wait()? {
           Some(estado) => {
             break estado;
@@ -103,7 +103,19 @@ pub(crate) fn ejecutar(
               }
           }
       }
-       std::thread::sleep(pausa_muestreo)
+       let espera = std::time::Instant::now();
+       let paso = std::time::Duration::from_millis(5);
+
+       loop {
+           let restante = pausa_muestreo.saturating_sub(espera.elapsed());
+           if restante.is_zero(){
+               break
+           }
+           if let Some(estado) = hijo.try_wait()? {
+               break 'medicion estado
+           }
+           std::thread::sleep(paso.min(restante));
+       }
    };
     let duracion = inicio.elapsed();
     crate::informe::mostrar_contexto(pausa_muestreo);
