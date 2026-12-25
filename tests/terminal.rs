@@ -5,3 +5,10 @@ fn informa_fallo_de_arranque(){
     assert_eq!(salida.status.code(), Some(1));
     assert!(texto.contains("No se pudo iniciar \"./ejecutable-que-no-existe\""))
 }
+
+#[test]
+fn conserva_argumentos_y_salida(){
+    let salida = std::process::Command::new(env!("CARGO_BIN_EXE_medir")).args(["--", "printf", r"<%s>\n", "hola mundo", "fin"]).output().expect("No se pudo ejecutar medir");
+    assert!(salida.status.success());
+    assert_eq!(salida.stdout.as_slice(), b"<hola mundo>\n<fin>\n")
+}
