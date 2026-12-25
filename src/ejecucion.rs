@@ -109,7 +109,7 @@ pub(crate) fn ejecutar(
         eprintln!("RSS: sin muestras");
     }
     eprintln!("Tiempo real: {:?}", duracion);
-    eprintln!("Estado del hijo: {}", estado);
+    crate::informe::mostrar_terminacion(&estado);
     Ok(estado)
 
 }
