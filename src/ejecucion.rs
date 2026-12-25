@@ -5,7 +5,7 @@ pub(crate) fn ejecutar(
     programa: std::ffi::OsString,
     argumentos: impl Iterator<Item = std::ffi::OsString>,
 ) -> std::io::Result<std::process::ExitStatus> {
-    let mut command = std::process::Command::new(programa);
+    let mut command = std::process::Command::new(&programa);
     command.args(argumentos);
     let salida =  std::process::Command::new("getconf").arg("CLK_TCK").output()?;
     if !salida.status.success() {
@@ -22,7 +22,14 @@ pub(crate) fn ejecutar(
         }
     };
     let inicio = std::time::Instant::now();
-    let mut hijo = command.spawn()?;
+    let mut hijo = match command.spawn() {
+        Ok(hijo) => {
+            hijo
+        }
+        Err(e) => {
+            return Err(std::io::Error::new(e.kind(), format!("No se pudo iniciar {programa:?}: {e}")));
+        }
+    };
     let pid = hijo.id();
     eprintln!("PID del hijo: {}", pid);
     let mut max_rss: Option<u64> = None;
