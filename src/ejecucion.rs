@@ -67,6 +67,11 @@ pub(crate) fn ejecutar(
                       }
                   }
                   Err(error) =>{
+                      if error.kind() == ErrorKind::NotFound {
+                          if let Some(estado) = hijo.try_wait()?{
+                              break 'medicion estado;
+                          }
+                      }
                       eprintln!("No se pudo leer /proc/{pid}/stat: {}", error);
                   }
               }
@@ -86,6 +91,14 @@ pub(crate) fn ejecutar(
                       }
                   }
                   Err(error) => {
+                      if error.kind() == ErrorKind::NotFound {
+                          if let Some(estado) = hijo.try_wait()? {
+                              if cpu_muestra.is_some(){
+                                  mostrar_muestra(inicio.elapsed(), cpu_muestra, None);
+                              }
+                                  break 'medicion estado
+                          }
+                      }
                       eprintln!("No se pudo leer /proc/{pid}/status: {}", error);
                   }
               }
