@@ -1,5 +1,5 @@
 use std::io::ErrorKind;
-use crate::informe::mostrar_resumen;
+use crate::informe::{mostrar_muestra, mostrar_resumen};
 use crate::procfs::rss_kib;
 
 pub(crate) fn ejecutar(
@@ -34,7 +34,6 @@ pub(crate) fn ejecutar(
     let pid = hijo.id();
     eprintln!("PID del hijo: {}", pid);
     let mut max_rss: Option<u64> = None;
-    let mut tiempo_anterior: Option<std::time::Duration> = None;
     let mut hubo_intervalo_cpu = false;
     let mut cpu_anterior: Option<(u64, std::time::Duration)> = None;
     let pausa_muestreo = std::time::Duration::from_millis(100);
@@ -44,6 +43,9 @@ pub(crate) fn ejecutar(
             break estado;
           }
           None => {
+              let mut cpu_muestra: Option<f64> = None;
+              let mut rss_muestra: Option<u64> = None;
+
               match crate::procfs::leer_stat(pid) {
                   Ok(texto) => {
                       match crate::procfs::ticks_cpu(&texto) {
@@ -51,18 +53,13 @@ pub(crate) fn ejecutar(
                               let actual = inicio.elapsed();
                               if let Some((ticks_previos, tiempo_previo)) = cpu_anterior{
                                   let intervalo = actual-tiempo_previo;
-                                  if intervalo.is_zero(){
-                                      eprintln!("Δticks={} | Δt={} ms | CPU=—",(ticks-ticks_previos), intervalo.as_millis())
-                                  } else {
+                                  if !intervalo.is_zero(){
                                       hubo_intervalo_cpu = true;
                                       let porcentaje_cpu_usado = 100.0 * ((((ticks as f64) - (ticks_previos as f64)) / ticks_por_segundo as f64) / intervalo.as_secs_f64());
-                                      eprintln!("Δticks={} | Δt={} ms | CPU={porcentaje_cpu_usado:.1} %",(ticks-ticks_previos), (actual-tiempo_previo).as_millis())
+                                      cpu_muestra = Some(porcentaje_cpu_usado);
                                   }
-                              } else{
-                                  eprintln!("Δticks=— | Δt=— | CPU=—")
                               }
                               cpu_anterior = Some((ticks, actual));
-                              eprintln!("CPU acumulada: {ticks} ticks")
                           }
                           None =>{
                               eprintln!("Faltan campos validos en /proc/{pid}/stat")
@@ -75,19 +72,9 @@ pub(crate) fn ejecutar(
               }
               match crate::procfs::leer_estado(pid) {
                   Ok(texto) => {
-                      let tiempo_prov = inicio.elapsed();
                       for line in texto.lines() {
-                          if line.starts_with("Pid:") {
-                              eprintln!("{}", line);
-                          }
                           if let Some(valor) = rss_kib(line) {
-                              if let Some(anterior) = tiempo_anterior{
-                                  let dif_tiempo = tiempo_prov -anterior;
-                                  eprintln!("t={} ms | Δt={} ms | RSS observada: {valor} KiB", tiempo_prov.as_millis(), dif_tiempo.as_millis());
-                              } else{
-                                  eprintln!("t={} ms | Δt=— | RSS observada: {valor} KiB", tiempo_prov.as_millis());
-                              }
-                              tiempo_anterior = Some(tiempo_prov);
+                              rss_muestra = Some(valor);
                               if let Some(actual) = max_rss {
                                   if valor > actual {
                                     max_rss = Some(valor);
@@ -102,6 +89,7 @@ pub(crate) fn ejecutar(
                       eprintln!("No se pudo leer /proc/{pid}/status: {}", error);
                   }
               }
+              mostrar_muestra(inicio.elapsed(), cpu_muestra, rss_muestra);
           }
       }
        let espera = std::time::Instant::now();

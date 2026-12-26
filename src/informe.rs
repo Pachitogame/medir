@@ -30,3 +30,17 @@ pub(crate) fn mostrar_resumen(pausa: std::time::Duration, hubo_intervalo_cpu: bo
     eprintln!("Tiempo real: {:?}", duracion);
     mostrar_terminacion(estado);
 }
+
+pub(crate) fn mostrar_muestra(tiempo: std::time::Duration, cpu: Option<f64>, rss: Option<u64>){
+    let texto_cpu = match cpu {
+        Some(p) => format!("{p:.1} %"),
+        None => String::from("—"),
+    };
+
+    let texto_rss = match rss {
+        Some(kib) => format!("{kib} KiB"),
+        None => String::from("—"),
+    };
+
+    eprintln!("Muestra: t={} ms | CPU={texto_cpu} | RSS={texto_rss}", tiempo.as_millis());
+}
