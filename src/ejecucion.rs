@@ -1,4 +1,5 @@
 use std::io::ErrorKind;
+use crate::informe::mostrar_resumen;
 use crate::procfs::rss_kib;
 
 pub(crate) fn ejecutar(
@@ -118,17 +119,7 @@ pub(crate) fn ejecutar(
        }
    };
     let duracion = inicio.elapsed();
-    crate::informe::mostrar_contexto(pausa_muestreo);
-    if !hubo_intervalo_cpu {
-        eprintln!("CPU: sin intervalo medible")
-    }
-    if let Some(maximo) = max_rss {
-        eprintln!("RSS máxima observada: {maximo} KiB");
-    } else{
-        eprintln!("RSS: sin muestras");
-    }
-    eprintln!("Tiempo real: {:?}", duracion);
-    crate::informe::mostrar_terminacion(&estado);
+    mostrar_resumen(pausa_muestreo, hubo_intervalo_cpu, max_rss, duracion, &estado);
     Ok(estado)
 
 }

@@ -16,3 +16,17 @@ pub(crate) fn mostrar_terminacion(estado: &std::process::ExitStatus){
         }
     }
 }
+
+pub(crate) fn mostrar_resumen(pausa: std::time::Duration, hubo_intervalo_cpu: bool, max_rss: Option<u64>, duracion: std::time::Duration, estado: &std::process::ExitStatus){
+    mostrar_contexto(pausa);
+    if !hubo_intervalo_cpu {
+        eprintln!("CPU: sin intervalo medible")
+    }
+    if let Some(maximo) = max_rss {
+        eprintln!("RSS máxima observada: {maximo} KiB");
+    } else{
+        eprintln!("RSS: sin muestras");
+    }
+    eprintln!("Tiempo real: {:?}", duracion);
+    mostrar_terminacion(estado);
+}
